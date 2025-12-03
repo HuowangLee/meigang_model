@@ -42,6 +42,11 @@ def load_and_merge_data(excel_file):
     
     print(f"[OK] 合并完成: {len(merged_df)} 条记录, {len(merged_df.columns)} 个字段")
     
+    # 按炉次号升序排列
+    print("\n正在按炉次号升序排列...")
+    merged_df = merged_df.sort_values('炉次号', ascending=True).reset_index(drop=True)
+    print(f"[OK] 排序完成")
+    
     return merged_df
 
 def clean_data(df):
@@ -251,6 +256,46 @@ def organize_columns(df):
     
     return df_organized
 
+def filter_zero_labels(df):
+    """
+    过滤标签值为0的样本
+    
+    参数:
+        df: 输入数据
+    返回:
+        df_filtered: 过滤后的数据
+    """
+    print("\n" + "=" * 60)
+    print("【步骤5】过滤标签值为0的样本")
+    print("=" * 60)
+    
+    df_filtered = df.copy()
+    original_count = len(df_filtered)
+    
+    # 定义目标变量
+    target_cols = ['C%', '熔池温度', 'P%', '定O']
+    
+    # 统计每个目标变量的零值情况
+    print("\n标签零值统计:")
+    for col in target_cols:
+        if col in df_filtered.columns:
+            zero_count = (df_filtered[col] == 0).sum()
+            print(f"  {col}: {zero_count} 条 ({zero_count/len(df_filtered)*100:.2f}%)")
+    
+    # 过滤掉任何目标变量为0的样本
+    print("\n正在过滤标签值为0的样本...")
+    for col in target_cols:
+        if col in df_filtered.columns:
+            df_filtered = df_filtered[df_filtered[col] != 0]
+    
+    filtered_count = original_count - len(df_filtered)
+    print(f"\n[OK] 过滤完成:")
+    print(f"  原始样本数: {original_count}")
+    print(f"  过滤后样本数: {len(df_filtered)}")
+    print(f"  删除样本数: {filtered_count} ({filtered_count/original_count*100:.2f}%)")
+    
+    return df_filtered
+
 def generate_data_summary(df, output_file):
     """
     生成数据摘要报告
@@ -260,7 +305,7 @@ def generate_data_summary(df, output_file):
         output_file: 输出文件名
     """
     print("\n" + "=" * 60)
-    print("【步骤5】数据摘要")
+    print("【步骤6】数据摘要")
     print("=" * 60)
     
     print(f"\n最终数据集信息:")
@@ -311,8 +356,8 @@ def main():
     print(f"开始时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
     
     # 文件路径
-    input_file = "转炉冶炼数据.xlsx"
-    output_file = "转炉冶炼数据_processed.csv"
+    input_file = "../转炉冶炼数据150炉子.xlsx"
+    output_file = "../data/转炉冶炼数据150炉子_processed.csv"
     
     try:
         # 步骤1: 加载和合并数据
@@ -327,12 +372,15 @@ def main():
         # 步骤4: 整理列顺序
         df_final = organize_columns(df_featured)
         
-        # 步骤5: 生成数据摘要
+        # 步骤5: 过滤标签值为0的样本
+        df_final = filter_zero_labels(df_final)
+        
+        # 步骤6: 生成数据摘要
         generate_data_summary(df_final, output_file)
         
         # 保存为CSV
         print("\n" + "=" * 60)
-        print("【步骤6】保存数据")
+        print("【步骤7】保存数据")
         print("=" * 60)
         print(f"\n正在保存到: {output_file}")
         df_final.to_csv(output_file, index=False, encoding='utf-8-sig')

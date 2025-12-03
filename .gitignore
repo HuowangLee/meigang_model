@@ -1,0 +1,112 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# 虚拟环境
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_checkpoints/
+
+# 模型文件
+*.pkl
+*.h5
+*.joblib
+*.model
+*.ckpt
+*.pb
+*.onnx
+
+# 模型训练产生的临时文件
+catboost_info/
+*.tmp
+*.log
+
+# 结果目录（包含模型、评估报告、图表等）
+results/
+results_*/
+
+# 数据文件（如果不想提交原始数据，取消下面的注释）
+# *.csv
+# *.xlsx
+# *.xls
+# data/
+
+# 配置文件中的敏感信息（如果config.yaml包含敏感信息）
+# config.yaml
+# .env
+# *.key
+# *.pem
+
+# 日志文件
+*.log
+logs/
+
+# 临时文件
+*.tmp
+*.temp
+.cache/
+
+# 操作系统文件
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# 备份文件
+*.bak
+*.backup
+*~
+
+# 测试覆盖率
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.tox/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+

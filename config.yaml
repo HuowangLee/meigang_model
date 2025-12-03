@@ -1,0 +1,213 @@
+# 转炉冶炼预测模型配置文件
+
+# 路径配置
+paths:
+  data_dir: data
+  model_dir: models
+  result_dir: results_150
+  # result_dir: results
+  # data_file: 转炉冶炼数据_processed.csv
+  data_file: 转炉冶炼数据150炉子_processed.csv
+
+# 目标变量
+target_columns:
+  - C%
+  - 定O
+  - P%
+  - 熔池温度
+
+# 本次运行要训练的目标
+# null 表示训练所有目标，或提供目标列表
+targets_to_train:
+  - P%
+  # 其他选项：
+  # null  # 训练所有目标
+  - C%
+  # - 定O
+  - 熔池温度
+
+# 分类特征
+categorical_features:
+  - 班次时段
+  - 班组
+  - 钢种
+  - 废钢槽号
+  - 铁水包号
+  - 小时
+  - 星期
+
+# 需要排除的特征（目标变量、时间戳、主键等将自动添加）
+exclude_features:
+  - 炉次号
+  - 传输时间
+  - 时间间隔
+  - 序号
+
+# 特征工程配置
+# 注：所有目标都使用所有不需要排除的特征进行预测
+# 每个目标会自动创建专门的冶金领域特征
+feature_engineering:
+  # 是否为每个目标创建专门的冶金领域特征
+  use_metallurgical_features: true
+  
+  # 每个目标需要额外排除的特征（如果有的话）
+  target_specific_exclusions:
+    C%: []
+    定O: []
+    P%: []
+    熔池温度: []
+
+# 残差学习配置（Residual Learning）
+# 说明：先用物理模型计算baseline，再用机器学习模型预测残差
+# 优势：结合物理知识和数据驱动方法，提高预测准确性和可解释性
+residual_learning:
+  # 全局开关
+  enabled: false  # 是否启用残差学习 (true/false)
+  
+  # 各目标的残差学习配置
+  targets:
+    C%:
+      enabled: true  # 是否对C%启用残差学习
+      # baseline计算使用的特征（基于物理原理）
+      baseline_features:
+        - 铁水C          # 铁水碳含量
+        - 碳负荷         # 总碳负荷
+        - 氧气量         # 氧气供应量
+        - 氧气强度       # 氧气吹炼强度
+        - 铁水重量       # 铁水重量
+        - 金属料总量     # 金属料总量
+      # baseline计算方法：'physical_model' 或 'empirical_formula'
+      baseline_method: physical_model
+      # 是否保存baseline预测值用于分析
+      save_baseline: true
+    
+    P%:
+      enabled: true  # 是否对P%启用残差学习
+      # baseline计算使用的特征
+      baseline_features:
+        - 铁水P          # 铁水磷含量
+        - 磷负荷         # 总磷负荷
+        - 石灰           # 石灰用量
+        - 铁水温度       # 铁水温度
+        - 铁水重量       # 铁水重量
+        - 金属料总量     # 金属料总量
+        - 造渣料总量     # 造渣料总量
+      baseline_method: physical_model
+      save_baseline: true
+    
+    熔池温度:
+      enabled: true  # 是否对熔池温度启用残差学习
+      # baseline计算使用的特征
+      baseline_features:
+        - 铁水温度       # 铁水温度
+        - 铁水重量       # 铁水重量
+        - 废钢重量       # 废钢重量
+        - 碳负荷         # 碳负荷（氧化放热）
+        - 硅负荷         # 硅负荷（氧化放热）
+        - 锰负荷         # 锰负荷（氧化放热）
+        - 金属料总量     # 金属料总量
+        - 铁矿石         # 铁矿石（冷却剂）
+      baseline_method: physical_model
+      save_baseline: true
+
+# 模型参数
+model:
+  random_state: 42
+  test_size: 0.2
+  n_splits: 5
+
+# SMOTE配置（处理类别不平衡）
+# 说明：SMOTE (Synthetic Minority Over-sampling Technique) 通过合成新样本来平衡数据分布
+# 注意：本项目为回归任务，SMOTE会先将目标变量分箱为5个类别，然后进行过采样
+# 适用场景：当训练数据在某些目标值范围内样本较少时，可启用SMOTE增加这些区域的样本
+# 建议：先使用默认配置(disabled)训练，如果发现模型在某些范围预测效果差，再启用SMOTE
+smote:
+  enabled: true  # 是否启用SMOTE (true/false)
+  # 采样策略配置：
+  # 'auto' - 自动平衡所有类别到最多类别的样本数
+  # 'minority' - 只对少数类进行过采样，使其与次多类别样本数相同
+  # 'not majority' - 对除最多类以外的所有类别过采样
+  # 'all' - 对所有非多数类进行重采样
+  # float (0.0-1.0) - 少数类与多数类的期望比例，例如0.5表示少数类样本数为多数类的50%
+  sampling_strategy: auto
+  k_neighbors: 5  # SMOTE算法中使用的最近邻数量 (建议值: 3-7)
+  random_state: 42  # 随机种子，保证可重复性
+
+# 极端值加权配置（用于模型训练）
+# 说明：通过为极端值样本分配更高的权重，使模型更关注这些样本，提升对极端情况的预测能力
+# 适用场景：当模型对极端值的预测效果较差，或希望提高对边界样本的关注度时启用
+# 注意：此功能与SMOTE可以同时使用，SMOTE增加样本数量，极端值加权调整样本重要性
+extreme_value_weighting:
+  enabled: false  # 是否启用极端值加权 (true/false)
+  # 极端值定义方法：
+  # 'percentile' - 基于百分位数定义极端值（推荐）
+  # 'std' - 基于标准差定义极端值
+  method: std
+  # percentile方法参数：
+  # lower_percentile: 下极值的百分位阈值（0-50），例如10表示最小的10%样本
+  # upper_percentile: 上极值的百分位阈值（50-100），例如90表示最大的10%样本
+  percentile:
+    lower: 30  # 下极值阈值（百分位）
+    upper: 70  # 上极值阈值（百分位）
+  # std方法参数：
+  # n_std: 超过均值±n个标准差的样本被视为极端值（建议值: 1.5-2.5）
+  std:
+    n_std: 2.0
+  # 权重配置：
+  # extreme_weight: 极端值样本的权重（相对于普通样本）
+  # normal_weight: 普通样本的权重（基准权重）
+  # 例如：extreme_weight=2.0, normal_weight=1.0 表示极端值样本的重要性是普通样本的2倍
+  weights:
+    extreme: 5.0  # 极端值样本权重
+    normal: 1.0   # 普通样本权重（基准）
+
+# 超参数搜索配置
+hyperparameter_search:
+  use_grid_search: false  # false使用RandomizedSearchCV（更快），true使用GridSearchCV（更全面）
+  n_iter: 50  # RandomizedSearchCV的迭代次数
+  cv_splits: 5  # 交叉验证折数
+  scoring: neg_mean_absolute_error  # 评估指标：MAE
+
+# XGBoost超参数搜索空间
+xgboost_param_grid:
+  n_estimators: [200, 300, 400, 500]
+  learning_rate: [0.01, 0.03, 0.05, 0.07, 0.1]
+  max_depth: [4, 5, 6, 7, 8]
+  min_child_weight: [1, 3, 5, 7]
+  subsample: [0.7, 0.8, 0.9]
+  colsample_bytree: [0.7, 0.8, 0.9]
+  gamma: [0, 0.1, 0.2]
+  reg_alpha: [0, 0.01, 0.1, 0.5]
+  reg_lambda: [0.5, 1, 1.5, 2]
+
+# LightGBM超参数搜索空间
+lightgbm_param_grid:
+  n_estimators: [200, 300, 400, 500]
+  learning_rate: [0.01, 0.03, 0.05, 0.07, 0.1]
+  num_leaves: [20, 31, 40, 50]
+  max_depth: [4, 5, 6, 7, 8]
+  min_child_samples: [10, 20, 30, 40]
+  subsample: [0.7, 0.8, 0.9]
+  colsample_bytree: [0.7, 0.8, 0.9]
+  reg_alpha: [0, 0.01, 0.1, 0.5]
+  reg_lambda: [0.5, 1, 1.5, 2]
+
+# CatBoost超参数搜索空间
+catboost_param_grid:
+  iterations: [200, 300, 400, 500]
+  learning_rate: [0.01, 0.03, 0.05, 0.07, 0.1]
+  depth: [4, 5, 6, 7, 8]
+  l2_leaf_reg: [1, 3, 5, 7, 9]
+  subsample: [0.7, 0.8, 0.9]
+  colsample_bylevel: [0.7, 0.8, 0.9]
+
+# 默认固定参数
+xgboost_fixed_params:
+  tree_method: hist
+
+lightgbm_fixed_params:
+  verbose: -1
+
+catboost_fixed_params:
+  verbose: 0
+
